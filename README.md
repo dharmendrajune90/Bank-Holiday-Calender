@@ -1,4 +1,4 @@
-# All Indian Bank Holiday
+# ALL INDIA BANK HOLIDAYS
 
 Flutter Android calendar for Indian bank holidays. Branding: **A Banking Holiday Calendar Initiative by KD INFO**.
 
@@ -21,7 +21,7 @@ This dataset represents the uploaded PDF only. It is not an independent RBI or s
 
 ## Build a release APK
 
-Push to `main` to start the **Build Android APK** GitHub Actions workflow. When it succeeds, download the `bank-holiday-calendar-v2-apk` artifact from the Actions run.
+Push to `main` to start the **Build Android APK** GitHub Actions workflow. It generates the Android launcher assets and splash screen from the approved logo, then builds the release APK. When it succeeds, download the `all-india-bank-holidays-release-apk` artifact from the Actions run.
 
 For a local build, install Flutter and the Android SDK, then run:
 
@@ -33,7 +33,7 @@ flutter build apk --release
 
 APK path: `build/app/outputs/flutter-apk/app-release.apk`.
 
-## Logo asset
+## Branding
 
-The approved logo artwork was not present in the supplied project files or the connected repository when this update was prepared. The current in-app and PDF KD INFO mark remains in place. The approved artwork is required to finish launcher icon, splash screen, and logo replacement.
+The approved `ALL INDIAN BANK HOLIDAY` logo is used in the app header, monthly PDF, Android launcher icon, and splash screen. The Android app label and app title are **ALL INDIA BANK HOLIDAYS**. Company branding remains **KD INFO**.
 
