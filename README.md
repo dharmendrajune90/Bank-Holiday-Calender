@@ -33,6 +33,21 @@ flutter build apk --release
 
 APK path: `build/app/outputs/flutter-apk/app-release.apk`.
 
+## First Google Play release
+
+The existing application ID is `com.example.bank_holiday_calendar`. The current version is `2.0.0+2` (Play version code `2`); keep the ID unchanged and increase the build number for each later Play upload. The APK workflow is for verification and is not the Play release artifact.
+
+The **Build signed Play Store AAB** workflow builds and verifies `app-release.aab`. It requires an Android upload keystore and these GitHub Actions repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded upload keystore file.
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password.
+- `ANDROID_KEY_ALIAS` — upload key alias.
+- `ANDROID_KEY_PASSWORD` — upload key password.
+
+Create and back up the upload keystore securely, then add the values under **Repository Settings → Secrets and variables → Actions**. Do not commit the keystore or passwords. The workflow writes the keystore and Gradle properties only on its temporary runner and ignores those paths in Git. After adding the secrets, push to `main` or run **Build signed Play Store AAB** from Actions and download `all-india-bank-holidays-play-release-aab` from the completed run. Enroll the app in Play App Signing during the first Play Console submission.
+
+The release workflow runs `flutter test`, builds a signed app bundle, and checks that the AAB contains a signing certificate and required bundle files. The 2027 data test checks its year, city status counts, row count, date years, and city references.
+
 ## Branding
 
 The approved `ALL INDIAN BANK HOLIDAY` logo is used in the app header, monthly PDF, Android launcher icon, and splash screen. The Android app label and app title are **ALL INDIA BANK HOLIDAYS**. Company branding remains **KD INFO**.
