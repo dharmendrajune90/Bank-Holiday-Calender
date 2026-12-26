@@ -1,39 +1,65 @@
 name: Build Android APK
+
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+
       - name: Generate Android project
         run: flutter create --platforms=android .
-      - name: Configure Android
+
+      - name: Configure Android desugaring
         run: |
-          sed -i '/<manifest/a\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' android/app/src/main/AndroidManifest.xml
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("android/app/build.gradle")
           if not p.exists():
               p = Path("android/app/build.gradle.kts")
+
           s = p.read_text()
+
           if p.suffix == ".kts":
-              s = s.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
-              s = s.replace("dependencies {", 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', 1)
+              s = s.replace(
+                  "compileOptions {",
+                  "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+                  1
+              )
+              dep = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
           else:
-              s = s.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
-              s = s.replace("dependencies {", "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'", 1)
+              s = s.replace(
+                  "compileOptions {",
+                  "compileOptions {\n        coreLibraryDesugaringEnabled true",
+                  1
+              )
+              dep = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+
+          if dep not in s:
+              if "dependencies {" in s:
+                  s = s.replace("dependencies {", "dependencies {\n    " + dep, 1)
+              else:
+                  s += "\ndependencies {\n    " + dep + "\n}\n"
+
           p.write_text(s)
+          print("Desugaring configured successfully")
           PY
+
       - name: Get dependencies
         run: flutter pub get
+
       - name: Build APK
         run: flutter build apk --release
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
