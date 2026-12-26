@@ -18,6 +18,8 @@ jobs:
           channel: stable
       - name: Generate Android platform project with the existing app ID
         run: flutter create --platforms=android --org com.example .
+      - name: Remove generated counter demo test
+        run: rm -f test/widget_test.dart
       - name: Restore approved logo image assets
         run: |
           base64 --decode assets/brand/logo.png.b64 > assets/brand/logo.png
