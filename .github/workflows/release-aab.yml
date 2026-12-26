@@ -1,0 +1,93 @@
+name: Build signed Play Store AAB
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android platform project with the existing app ID
+        run: flutter create --platforms=android --org com.example .
+      - name: Restore approved logo image assets
+        run: |
+          base64 --decode assets/brand/logo.png.b64 > assets/brand/logo.png
+          base64 --decode assets/brand/logo_splash.png.b64 > assets/brand/logo_splash.png
+      - name: Set Android app label
+        run: sed -i 's/android:label="bank_holiday_calendar"/android:label="ALL INDIA BANK HOLIDAYS"/' android/app/src/main/AndroidManifest.xml
+      - name: Add Android notification permission
+        run: |
+          sed -i '/<manifest/a\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' android/app/src/main/AndroidManifest.xml
+      - name: Enable notification desugaring
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i '/compileOptions {/a\        isCoreLibraryDesugaringEnabled = true' android/app/build.gradle.kts
+            printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> android/app/build.gradle.kts
+          else
+            sed -i '/compileOptions {/a\        coreLibraryDesugaringEnabled true' android/app/build.gradle
+            printf '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n' >> android/app/build.gradle
+          fi
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+      - name: Generate Android launcher icon and splash screen
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+      - name: Run Flutter tests
+        run: flutter test --reporter expanded
+      - name: Configure secure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for secret_name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!secret_name}" ]; then
+              echo "Missing GitHub Actions secret: ${secret_name}"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=app/upload-keystore.jks\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" > android/key.properties
+          python3 .github/scripts/configure_release_signing.py
+      - name: Build signed Android App Bundle
+        run: flutter build appbundle --release
+      - name: Verify signed AAB and preserved version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          aab = Path("build/app/outputs/bundle/release/app-release.aab")
+          if not aab.is_file() or aab.stat().st_size == 0:
+              raise SystemExit("Release AAB was not generated")
+          with ZipFile(aab) as bundle:
+              names = bundle.namelist()
+          if not any(name.startswith("META-INF/") and name.upper().endswith((".RSA", ".DSA", ".EC")) for name in names):
+              raise SystemExit("Release AAB does not contain a signing certificate")
+          if "BundleConfig.pb" not in names or "base/manifest/AndroidManifest.xml" not in names:
+              raise SystemExit("Release AAB is missing required bundle contents")
+          print(f"Verified signed AAB: {aab} ({aab.stat().st_size} bytes)")
+          PY
+      - name: Upload signed Play Store AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-india-bank-holidays-play-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
