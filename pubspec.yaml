@@ -26,3 +26,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/holidays_2026.json
+    - assets/holidays_2027.json
+
