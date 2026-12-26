@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -48,7 +49,7 @@ const states = [
 class BankHolidayApp extends StatelessWidget {
  const BankHolidayApp({super.key});
  @override Widget build(BuildContext context)=>MaterialApp(
-  title:'All Indian Bank Holiday · KD INFO',debugShowCheckedModeBanner:false,
+  title:'ALL INDIA BANK HOLIDAYS · KD INFO',debugShowCheckedModeBanner:false,
   theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF0C3852),primary:const Color(0xFF0C3852),secondary:const Color(0xFFC99A54)),
    scaffoldBackgroundColor:const Color(0xFFF3F6F8), appBarTheme:const AppBarTheme(backgroundColor:Colors.transparent,foregroundColor:Color(0xFF14384C),elevation:0),
    cardTheme:CardThemeData(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20))),
@@ -66,6 +67,7 @@ class _CalendarHomeState extends State<CalendarHome> {
  int selectedYear=2027;
  DateTime month=DateTime(2027,1), selectedDate=DateTime(2027,1,1);
  List<Holiday> official=[], holidays2027=[], custom=[];
+ Uint8List? logoBytes;
  final Map<String,String> cityStates={};
  final List<String> awaitingCities=[];
  String? selectedCity;
@@ -81,6 +83,7 @@ class _CalendarHomeState extends State<CalendarHome> {
 
  @override void initState(){super.initState();_init();}
  Future<void> _init() async {
+  logoBytes=base64Decode(await rootBundle.loadString('assets/brand/logo.png.b64'));
   const android=AndroidInitializationSettings('@mipmap/ic_launcher');
   await notifications.initialize(const InitializationSettings(android:android));
   final raw=await rootBundle.loadString('assets/holidays_2026.json');
@@ -178,6 +181,7 @@ class _CalendarHomeState extends State<CalendarHome> {
  }
  Future<void> _exportPdf() async {
   final pdf=pw.Document();
+  final logo=pw.MemoryImage(logoBytes!);
   final list=holidaysForYear(month.year).where((h)=>h.date.month==month.month).toList();
   final lastDay=DateTime(month.year,month.month+1,0).day;
   for(var n=1;n<=lastDay;n++){
@@ -188,8 +192,8 @@ class _CalendarHomeState extends State<CalendarHome> {
   final place=month.year==2027?(selectedCity??selectedState):selectedState;
   pdf.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,build:(ctx)=>[
    pw.Container(padding:const pw.EdgeInsets.all(18),decoration:const pw.BoxDecoration(color:PdfColor.fromInt(0xFF0C3852)),child:pw.Row(children:[
-    pw.Container(width:42,height:42,alignment:pw.Alignment.center,decoration:const pw.BoxDecoration(color:PdfColor.fromInt(0xFFD9B46E),borderRadius:pw.BorderRadius.all(pw.Radius.circular(13))),child:pw.Text('KD',style:pw.TextStyle(color:const PdfColor.fromInt(0xFF0C3852),fontSize:13,fontWeight:pw.FontWeight.bold))),
-    pw.SizedBox(width:12),pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[pw.Text('All Indian Bank Holiday',style:pw.TextStyle(color:PdfColors.white,fontSize:20,fontWeight:pw.FontWeight.bold)),pw.Text('A Banking Holiday Calendar Initiative by KD INFO',style:const pw.TextStyle(color:PdfColors.white,fontSize:9))])])),
+    pw.Container(width:62,height:62,child:pw.Image(logo,fit:pw.BoxFit.contain)),
+    pw.SizedBox(width:12),pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[pw.Text('ALL INDIA BANK HOLIDAYS',style:pw.TextStyle(color:PdfColors.white,fontSize:18,fontWeight:pw.FontWeight.bold)),pw.Text('A Banking Holiday Calendar Initiative by KD INFO',style:const pw.TextStyle(color:PdfColors.white,fontSize:9))])])),
    pw.SizedBox(height:18),pw.Text('${DateFormat('MMMM yyyy').format(month)} · $place',style:pw.TextStyle(fontSize:17,fontWeight:pw.FontWeight.bold,color:const PdfColor.fromInt(0xFF0C3852))),
    if(month.year==2027)pw.Text('State / UT: $selectedState · RBI centre: ${selectedCity??'Awaiting Official Notification'}',style:const pw.TextStyle(fontSize:10)),
    if(month.year==2027&&(selectedCity==null||awaitingCities.contains(selectedCity)))pw.Padding(padding:const pw.EdgeInsets.only(top:9),child:pw.Text('Awaiting Official Notification',style:pw.TextStyle(fontSize:11,fontWeight:pw.FontWeight.bold,color:const PdfColor.fromInt(0xFFAA7422)))),
@@ -248,9 +252,9 @@ class _CalendarHomeState extends State<CalendarHome> {
    (query.isEmpty||h.name.toLowerCase().contains(query.toLowerCase()))).toList();
   final annual=holidaysForYear(selectedYear);
   final stateCities=cityStates.entries.where((e)=>e.value==selectedState).map((e)=>e.key).toList();
-  return Scaffold(appBar:AppBar(toolbarHeight:72,title:const Row(children:[BrandMark(),SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-   Text('All Indian Bank Holiday',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
-   Text('A Banking Holiday Calendar Initiative by KD INFO',style:TextStyle(fontSize:9))]))]),
+ return Scaffold(appBar:AppBar(toolbarHeight:72,title:Row(children:[BrandMark(logoBytes:logoBytes),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+   const Text('ALL INDIA BANK HOLIDAYS',style:TextStyle(fontWeight:FontWeight.bold,fontSize:15)),
+   const Text('A Banking Holiday Calendar Initiative by KD INFO',style:TextStyle(fontSize:9))]))]),
    actions:[IconButton(tooltip:'Share month',onPressed:_shareMonth,icon:const Icon(Icons.share_outlined)),
     IconButton(tooltip:'Download this month PDF',onPressed:_exportPdf,icon:const Icon(Icons.picture_as_pdf_outlined))]),
    floatingActionButton:FloatingActionButton.extended(onPressed:_addHoliday,icon:const Icon(Icons.add),label:const Text('Add holiday')),
@@ -324,13 +328,10 @@ class _CalendarHomeState extends State<CalendarHome> {
 }
 
 class BrandMark extends StatelessWidget {
- const BrandMark({super.key,this.size=42});
+ const BrandMark({super.key,this.size=58,required this.logoBytes});
  final double size;
- @override Widget build(BuildContext context)=>Container(width:size,height:size,decoration:BoxDecoration(
-  gradient:const LinearGradient(colors:[Color(0xFFD9B46E),Color(0xFFB98235)],begin:Alignment.topLeft,end:Alignment.bottomRight),
-  borderRadius:BorderRadius.circular(size*.32)),child:Stack(alignment:Alignment.center,children:[
-   Icon(Icons.account_balance_rounded,color:const Color(0xFF12364B),size:size*.58),
-   Positioned(bottom:size*.08,child:Text('KD',style:TextStyle(fontSize:size*.14,fontWeight:FontWeight.w900,color:const Color(0xFF12364B))))
-  ]));
+ final Uint8List? logoBytes;
+ @override Widget build(BuildContext context)=>SizedBox(width:size,height:size,
+  child:logoBytes==null?const SizedBox.shrink():Image.memory(logoBytes!,fit:BoxFit.contain));
 }
 
