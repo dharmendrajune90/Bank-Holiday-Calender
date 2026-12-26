@@ -13,8 +13,12 @@ jobs:
           channel: stable
       - name: Generate Android platform project
         run: flutter create --platforms=android .
+      - name: Restore approved logo image assets
+        run: |
+          base64 --decode assets/brand/logo.png.b64 > assets/brand/logo.png
+          base64 --decode assets/brand/logo_splash.png.b64 > assets/brand/logo_splash.png
       - name: Set Android app label
-        run: sed -i 's/android:label="bank_holiday_calendar"/android:label="All Indian Bank Holiday"/' android/app/src/main/AndroidManifest.xml
+        run: sed -i 's/android:label="bank_holiday_calendar"/android:label="ALL INDIA BANK HOLIDAYS"/' android/app/src/main/AndroidManifest.xml
       - name: Add Android notification permission
         run: |
           sed -i '/<manifest/a\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' android/app/src/main/AndroidManifest.xml
@@ -29,12 +33,16 @@ jobs:
           fi
       - name: Get dependencies
         run: flutter pub get
+      - name: Generate Android launcher icon and splash screen
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: bank-holiday-calendar-v2-apk
+          name: all-india-bank-holidays-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
 
