@@ -1,0 +1,28 @@
+name: bank_holiday_calendar
+description: India bank holiday calendar for bank employees.
+publish_to: 'none'
+version: 2.0.0+2
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  intl: ^0.19.0
+  share_plus: ^10.1.4
+  cross_file: ^0.3.4+2
+  pdf: ^3.11.1
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.9.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/holidays_2026.json
