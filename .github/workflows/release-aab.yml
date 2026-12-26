@@ -46,6 +46,8 @@ jobs:
           dart run flutter_native_splash:create
       - name: Run Flutter tests
         run: flutter test --reporter expanded
+      - name: Configure generated Gradle release signing block
+        run: python3 .github/scripts/configure_release_signing.py
       - name: Configure secure release signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -65,7 +67,6 @@ jobs:
           test -s android/app/upload-keystore.jks
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=app/upload-keystore.jks\n' \
             "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" > android/key.properties
-          python3 .github/scripts/configure_release_signing.py
       - name: Build signed Android App Bundle
         run: flutter build appbundle --release
       - name: Verify signed AAB and preserved version
